@@ -42,6 +42,15 @@ class AccountService {
     );
   }
 
+  static Future<void> forgotPassword(String email) async {
+    await ApiClient.request(
+      'POST',
+      '/account/forgot-password',
+      body: {'email': email.trim().toLowerCase()},
+      errorMessage: "Échec lors de l'envoi de l'email",
+    );
+  }
+
   static Future<void> changePassword(String token, String oldPassword, String newPassword) async {
     await ApiClient.request(
       'POST',
