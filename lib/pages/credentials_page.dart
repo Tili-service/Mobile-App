@@ -54,7 +54,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
   }
 
   Future<void> _switchToResetPage() async {
-    Navigator.of(context).pushReplacement(
+    Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ResetPasswordLinkPage(
           isFullScreen: widget.isFullScreen,
