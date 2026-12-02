@@ -5,6 +5,7 @@ import '../widgets/widgets.dart';
 import '../services/token_service.dart';
 import 'licenses_page.dart';
 import 'register_page.dart';
+import 'reset_password_link_page.dart';
 
 /* Merchant login (email + password). Entry screen of the app. */
 class CredentialsPage extends StatefulWidget {
@@ -45,6 +46,17 @@ class _CredentialsPageState extends State<CredentialsPage> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => LicensesPage(
+          isFullScreen: widget.isFullScreen,
+          onToggleFullScreen: widget.onToggleFullScreen,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _switchToResetPage() async {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ResetPasswordLinkPage(
           isFullScreen: widget.isFullScreen,
           onToggleFullScreen: widget.onToggleFullScreen,
         ),
@@ -135,7 +147,7 @@ class _CredentialsPageState extends State<CredentialsPage> {
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
-                onPressed: () => showMessage(context, 'Réinitialisation du mot de passe bientôt disponible'),
+                onPressed: _switchToResetPage,
                 style: TextButton.styleFrom(minimumSize: const Size(0, TiliSizes.buttonMd)),
                 child: const Text('Mot de passe oublié ?'),
               ),
