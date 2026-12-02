@@ -86,6 +86,14 @@ void main() {
       expect(await AccountService.login('a@b.c', 'pw'), 'jwt');
       expect(jsonDecode(lastRequest.body), {'email': 'a@b.c', 'password': 'pw'});
     });
+
+    test('forgotPassword posts normalized email', () async {
+      respond(200, {'message': 'ok'});
+      await AccountService.forgotPassword('  User@Example.COM ');
+      expect(lastRequest.url.path, '/account/forgot-password');
+      expect(lastRequest.method, 'POST');
+      expect(jsonDecode(lastRequest.body), {'email': 'user@example.com'});
+    });
   });
 
   group('StoreService', () {
