@@ -25,6 +25,7 @@ class ProfileService {
   static Future<List<dynamic>> getProfiles(String token, String storeId) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.profile,
       '/profile/allProfilesByStoreId/$storeId',
       token: token,
       errorMessage: 'Impossible de récupérer les profils',
@@ -37,6 +38,7 @@ class ProfileService {
   static Future<Map<String, dynamic>> createProfile(String token, String name, int level) async {
     final data = await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.profile,
       '/profile',
       token: token,
       body: {'name': name, 'level_access': level},
@@ -55,6 +57,7 @@ class ProfileService {
   }) async {
     await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/profile/updateProfile/$profileId/$storeId',
       token: token,
       body: {
@@ -69,6 +72,7 @@ class ProfileService {
   static Future<String> resetPin(String token, String profileId, String storeId) async {
     final data = await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/profile/resetPin/$profileId/$storeId',
       token: token,
       errorMessage: 'Impossible de régénérer le PIN',
@@ -79,6 +83,7 @@ class ProfileService {
   static Future<void> deleteProfile(String token, String profileId) async {
     await ApiClient.request(
       'DELETE',
+      tokenType:  AuthTokenType.profile,
       '/profile/$profileId',
       token: token,
       errorMessage: 'Impossible de supprimer le profil',

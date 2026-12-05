@@ -42,7 +42,7 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> _load() async {
-    _token = await TokenService.getToken(TokenType.shop);
+    _token = await TokenService.getToken(TokenType.accessToken);
     if (_token == null) return;
     try {
       final account = await AccountService.getAccount(_token!);
@@ -84,12 +84,18 @@ class _AccountPageState extends State<AccountPage> {
       return;
     }
     setState(() => _savingPassword = true);
+    final TokensResponse tokens;
     try {
-      await AccountService.changePassword(_token!, _oldPasswordController.text, newPassword);
+      tokens = await AccountService.changePassword(_token!, _oldPasswordController.text, newPassword);
       _oldPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
-      if (mounted) showMessage(context, 'Mot de passe modifié');
+      if (mounted) {
+        showMessage(context, 'Mot de passe modifié');
+        await TokenService.saveToken(TokenType.accessToken, tokens.accessToken);
+        await TokenService.saveToken(TokenType.refreshToken, tokens.refreshToken);
+      }
+
     } catch (e) {
       if (mounted) showMessage(context, e.toString(), error: true);
     } finally {

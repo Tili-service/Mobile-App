@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/account_service.dart';
 import '../theme/theme.dart';
@@ -32,17 +33,19 @@ class _CredentialsPageState extends State<CredentialsPage> {
   Future<void> _continuer() async {
     if (_loading) return;
     setState(() => _loading = true);
-    final String token;
+    final TokensResponse tokens;
     try {
-      token = await AccountService.login(emailController.text.trim(), passwordController.text);
+      tokens = await AccountService.login(emailController.text.trim(), passwordController.text);
     } catch (e) {
       if (mounted) showMessage(context, e.toString(), error: true);
       return;
     } finally {
       if (mounted) setState(() => _loading = false);
     }
-    await TokenService.saveToken(TokenType.shop, token);
     if (!mounted) return;
+
+    await TokenService.saveToken(TokenType.accessToken, tokens.accessToken);
+    await TokenService.saveToken(TokenType.refreshToken, tokens.refreshToken);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => LicensesPage(
@@ -66,7 +69,10 @@ class _CredentialsPageState extends State<CredentialsPage> {
 
   Future<void> _openRegister() async {
     final email = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const RegisterPage()),
+      MaterialPageRoute(builder: (_) => RegisterPage(
+        isFullScreen: widget.isFullScreen,
+        onToggleFullScreen: widget.onToggleFullScreen
+      )),
     );
     if (email != null) {
       emailController.text = email;

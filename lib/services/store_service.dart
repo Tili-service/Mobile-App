@@ -11,6 +11,7 @@ class StoreService {
   ) async {
     final data = await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.access,
       '/store',
       token: token,
       body: {'licence_id': licenceId, 'name': name, 'numero_tva': numeroTva, 'siret': siret},

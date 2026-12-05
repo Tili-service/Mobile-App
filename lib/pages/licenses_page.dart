@@ -41,7 +41,7 @@ class _LicensesPageState extends State<LicensesPage> {
   }
 
   Future<void> _loadLicenses() async {
-    final token = await TokenService.getToken(TokenType.shop);
+    final token = await TokenService.getToken(TokenType.accessToken);
     if (token == null) {
       _goToLogin();
       return;
@@ -152,7 +152,7 @@ class _LicensesPageState extends State<LicensesPage> {
       confirmLabel: 'Rembourser',
     );
     if (!confirmed || !mounted) return;
-    final token = await TokenService.getToken(TokenType.shop);
+    final token = await TokenService.getToken(TokenType.accessToken);
     if (token == null) return;
     try {
       await LicenseService.refund(token, id);
