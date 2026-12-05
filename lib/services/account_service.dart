@@ -18,7 +18,6 @@ class AccountService {
     if (data is! Map<String, dynamic>) {
       throw ApiException('Unexpected server response');
     }
-    debugPrint(data.toString());
 
     return TokensResponse.fromJson(data);
   }
@@ -34,7 +33,6 @@ class AccountService {
     if (data is! Map<String, dynamic>) {
       throw ApiException('Unexpected server response');
     }
-    debugPrint(data.toString());
 
     return TokensResponse.fromJson(data);
   }
