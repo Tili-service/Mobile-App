@@ -16,6 +16,7 @@ class ProfileService {
     final data = await ApiClient.request(
       'POST',
       '/profile/login/pin',
+      tokenType: AuthTokenType.none,
       body: {'store_id': storeId, 'pin': pin},
       errorMessage: 'PIN invalide',
     );

@@ -1,5 +1,9 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import '../services/account_service.dart';
+import '../services/api_client.dart';
+import '../services/api_exception.dart';
 import '../services/token_service.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
@@ -24,6 +28,7 @@ class _AccountPageState extends State<AccountPage> {
   bool _loading = true;
   bool _saving = false;
   bool _savingPassword = false;
+  bool _redirectingToLogin = false;
 
   @override
   void initState() {
@@ -41,17 +46,50 @@ class _AccountPageState extends State<AccountPage> {
     super.dispose();
   }
 
+  Future<void> _onTokensRefreshed(RefreshedSessionTokens tokens) async {
+    _token = tokens.accessToken;
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _handleSessionExpired() async {
+    if (_redirectingToLogin || !mounted) return;
+    _redirectingToLogin = true;
+    setState(() => _token = null);
+
+    // Adapte selon ta navigation :
+    // - Si tu as une route nommée '/login' :
+    // Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    // - Sinon pour revenir à l'écran précédent :
+    Navigator.of(context).pop(false);
+  }
+
+  bool _isSessionUnauthorized(Object error) {
+    return error is ApiException && error.statusCode == 401;
+  }
+
   Future<void> _load() async {
     _token = await TokenService.getToken(TokenType.accessToken);
-    if (_token == null) return;
     try {
-      final account = await AccountService.getAccount(_token!);
+      final account = await AccountService.getAccount(
+        token: _token,
+        onTokensRefreshed: _onTokensRefreshed,
+        onSessionCleared: _handleSessionExpired,
+      );
+      if (!mounted) return;
       _nameController.text = account['name']?.toString() ?? '';
       _emailController.text = account['email']?.toString() ?? '';
     } catch (e) {
+      if (_isSessionUnauthorized(e)) {
+        await _handleSessionExpired();
+        return;
+      }
       if (mounted) showMessage(context, e.toString(), error: true);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !_redirectingToLogin) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -64,9 +102,19 @@ class _AccountPageState extends State<AccountPage> {
     }
     setState(() => _saving = true);
     try {
-      await AccountService.updateAccount(_token!, name: name, email: email);
+      await AccountService.updateAccount(
+        token: _token,
+        name: name,
+        email: email,
+        onTokensRefreshed: _onTokensRefreshed,
+        onSessionCleared: _handleSessionExpired,
+      );
       if (mounted) showMessage(context, 'Compte mis à jour');
     } catch (e) {
+      if (_isSessionUnauthorized(e)) {
+        await _handleSessionExpired();
+        return;
+      }
       if (mounted) showMessage(context, e.toString(), error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -76,7 +124,11 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _changePassword() async {
     final newPassword = _newPasswordController.text;
     if (newPassword.length < 6) {
-      showMessage(context, 'Le nouveau mot de passe doit contenir 6 caractères minimum', error: true);
+      showMessage(
+        context,
+        'Le nouveau mot de passe doit contenir 6 caractères minimum',
+        error: true,
+      );
       return;
     }
     if (newPassword != _confirmPasswordController.text) {
@@ -84,19 +136,31 @@ class _AccountPageState extends State<AccountPage> {
       return;
     }
     setState(() => _savingPassword = true);
-    final TokensResponse tokens;
     try {
-      tokens = await AccountService.changePassword(_token!, _oldPasswordController.text, newPassword);
+      final tokens = await AccountService.changePassword(
+        token: _token,
+        oldPassword: _oldPasswordController.text,
+        newPassword: newPassword,
+        onTokensRefreshed: _onTokensRefreshed,
+        onSessionCleared: _handleSessionExpired,
+      );
+
+      await TokenService.saveToken(TokenType.accessToken, tokens.accessToken);
+      await TokenService.saveToken(TokenType.refreshToken, tokens.refreshToken);
+      _token = tokens.accessToken;
+
       _oldPasswordController.clear();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
       if (mounted) {
         showMessage(context, 'Mot de passe modifié');
-        await TokenService.saveToken(TokenType.accessToken, tokens.accessToken);
-        await TokenService.saveToken(TokenType.refreshToken, tokens.refreshToken);
-      }
 
+      }
     } catch (e) {
+      if (_isSessionUnauthorized(e)) {
+        await _handleSessionExpired();
+        return;
+      }
       if (mounted) showMessage(context, e.toString(), error: true);
     } finally {
       if (mounted) setState(() => _savingPassword = false);
@@ -113,10 +177,19 @@ class _AccountPageState extends State<AccountPage> {
     );
     if (!confirmed || !mounted) return;
     try {
-      await AccountService.deleteAccount(_token!);
+      await AccountService.deleteAccount(
+        token: _token,
+        onTokensRefreshed: _onTokensRefreshed,
+        onSessionCleared: _handleSessionExpired,
+      );
       await TokenService.clearAll();
+      _token = null;
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
+      if (_isSessionUnauthorized(e)) {
+        await _handleSessionExpired();
+        return;
+      }
       if (mounted) showMessage(context, e.toString(), error: true);
     }
   }

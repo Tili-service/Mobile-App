@@ -73,31 +73,13 @@ class ApiClient {
     }
   }
 
-  static Future<RefreshedSessionTokens?> refreshAccessTokenForSession({
-    String? refreshToken,
-    String? sessionKey,
-    bool persistTokens = true,
+  static Future<RefreshedSessionTokens?> _runRefreshAndPersist({
+    required String refreshToken,
+    required bool persistTokens,
     Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
     Future<void> Function()? onSessionCleared,
   }) async {
-    final effectiveRefreshToken =
-        refreshToken ?? await TokenService.getToken(TokenType.refreshToken);
-
-    if (effectiveRefreshToken == null || effectiveRefreshToken.isEmpty) {
-      return null;
-    }
-
-    final lockKey = _refreshLockKey(effectiveRefreshToken, sessionKey);
-    var future = _inflightRefreshes[lockKey];
-
-    if (future == null) {
-      future = _performRefresh(effectiveRefreshToken).whenComplete(() {
-        _inflightRefreshes.remove(lockKey);
-      });
-      _inflightRefreshes[lockKey] = future;
-    }
-
-    final result = await future;
+    final result = await _performRefresh(refreshToken);
 
     if (result == null) {
       if (persistTokens) {
@@ -129,6 +111,47 @@ class ApiClient {
     }
 
     return result;
+  }
+
+  static Future<RefreshedSessionTokens?> refreshAccessTokenForSession({
+    String? refreshToken,
+    String? sessionKey,
+    bool persistTokens = true,
+    Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
+    Future<void> Function()? onSessionCleared,
+  }) async {
+    final effectiveRefreshToken =
+        refreshToken ?? await TokenService.getToken(TokenType.refreshToken);
+
+    if (effectiveRefreshToken == null || effectiveRefreshToken.isEmpty) {
+      if (persistTokens) {
+        try {
+          await TokenService.deleteToken(TokenType.accessToken);
+          await TokenService.deleteToken(TokenType.refreshToken);
+        } catch (_) {}
+      }
+      if (onSessionCleared != null) {
+        await onSessionCleared();
+      }
+      return null;
+    }
+
+    final lockKey = _refreshLockKey(effectiveRefreshToken, sessionKey);
+    var future = _inflightRefreshes[lockKey];
+
+    if (future == null) {
+      future = _runRefreshAndPersist(
+        refreshToken: effectiveRefreshToken,
+        persistTokens: persistTokens,
+        onTokensRefreshed: onTokensRefreshed,
+        onSessionCleared: onSessionCleared,
+      ).whenComplete(() {
+        _inflightRefreshes.remove(lockKey);
+      });
+      _inflightRefreshes[lockKey] = future;
+    }
+
+    return future;
   }
 
   static Future<dynamic> request(

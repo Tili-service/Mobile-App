@@ -37,24 +37,38 @@ class AccountService {
     return TokensResponse.fromJson(data);
   }
 
-  static Future<Map<String, dynamic>> getAccount(String token) async {
+  static Future<Map<String, dynamic>> getAccount({
+    String? token,
+    Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
+    Future<void> Function()? onSessionCleared,
+  }) async {
     final data = await ApiClient.request(
       'GET',
       tokenType:  AuthTokenType.access,
       '/account',
       token: token,
+      onTokensRefreshed: onTokensRefreshed,
+      onSessionCleared: onSessionCleared,
       errorMessage: 'Impossible de récupérer le compte',
     );
     return (data as Map).cast<String, dynamic>();
   }
 
   // The backend binds `email` as required on update, so both fields are always sent.
-  static Future<void> updateAccount(String token, {required String name, required String email}) async {
+  static Future<void> updateAccount({
+    String? token,
+    required String name,
+    required String email,
+    Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
+    Future<void> Function()? onSessionCleared,
+  }) async {
     await ApiClient.request(
       'PUT',
       tokenType:  AuthTokenType.access,
       '/account',
       token: token,
+      onTokensRefreshed: onTokensRefreshed,
+      onSessionCleared: onSessionCleared,
       body: {'name': name, 'email': email},
       errorMessage: 'Impossible de modifier le compte',
     );
@@ -70,24 +84,38 @@ class AccountService {
     );
   }
 
-  static Future<TokensResponse> changePassword(String token, String oldPassword, String newPassword) async {
+  static Future<TokensResponse> changePassword({
+      String? token,
+      required String oldPassword,
+      required String newPassword,
+      Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
+      Future<void> Function()? onSessionCleared,
+  }) async {
     final data = await ApiClient.request(
       'POST',
       tokenType:  AuthTokenType.access,
       '/account/update-password',
       token: token,
+      onTokensRefreshed: onTokensRefreshed,
+      onSessionCleared: onSessionCleared,
       body: {'old_password': oldPassword, 'new_password': newPassword},
       errorMessage: 'Impossible de modifier le mot de passe',
     );
     return TokensResponse.fromJson(data);
   }
 
-  static Future<void> deleteAccount(String token) async {
+  static Future<void> deleteAccount({
+      String? token,
+      Future<void> Function(RefreshedSessionTokens tokens)? onTokensRefreshed,
+      Future<void> Function()? onSessionCleared,
+    }) async {
     await ApiClient.request(
       'DELETE',
       tokenType:  AuthTokenType.access,
       '/account',
       token: token,
+      onTokensRefreshed: onTokensRefreshed,
+      onSessionCleared: onSessionCleared,
       errorMessage: 'Impossible de supprimer le compte',
     );
   }
