@@ -8,6 +8,7 @@ class CatalogService {
   static Future<List<dynamic>> getCatalogs(String token, String storeId) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.profile,
       '/catalog/store/$storeId',
       token: token,
       errorMessage: 'Impossible de récupérer les catalogues',
@@ -23,6 +24,7 @@ class CatalogService {
   ) async {
     final data = await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.profile,
       '/catalog/store/$storeId',
       token: token,
       body: {'name': name, 'description': description},
@@ -40,6 +42,7 @@ class CatalogService {
   ) async {
     await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/catalog/store/$storeId/$catalogId',
       token: token,
       body: {'name': name, 'description': description},
@@ -50,6 +53,7 @@ class CatalogService {
   static Future<void> deleteCatalog(String token, String storeId, String catalogId) async {
     await ApiClient.request(
       'DELETE',
+      tokenType:  AuthTokenType.profile,
       '/catalog/store/$storeId/$catalogId',
       token: token,
       errorMessage: 'Impossible de supprimer le catalogue',
@@ -59,6 +63,7 @@ class CatalogService {
   static Future<List<dynamic>> getCategories(String token, String catalogId) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.profile,
       '/categorie/catalog/$catalogId',
       token: token,
       errorMessage: 'Impossible de récupérer les catégories',
@@ -69,6 +74,7 @@ class CatalogService {
   static Future<void> createCategory(String token, String catalogId, String type) async {
     await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.profile,
       '/categorie/catalog/$catalogId',
       token: token,
       body: {'type': type},
@@ -79,6 +85,7 @@ class CatalogService {
   static Future<void> renameCategory(String token, String catalogId, String categoryId, String type) async {
     await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/categorie/catalog/$catalogId/$categoryId',
       token: token,
       body: {'type': type},
@@ -89,6 +96,7 @@ class CatalogService {
   static Future<void> deleteCategory(String token, String catalogId, String categoryId) async {
     await ApiClient.request(
       'DELETE',
+      tokenType:  AuthTokenType.profile,
       '/categorie/catalog/$catalogId/$categoryId',
       token: token,
       errorMessage: 'Impossible de supprimer la catégorie',
@@ -98,6 +106,7 @@ class CatalogService {
   static Future<List<dynamic>> getItems(String token) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.profile,
       '/item',
       token: token,
       errorMessage: 'Impossible de récupérer les articles',
@@ -131,6 +140,7 @@ class CatalogService {
   }) async {
     await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.profile,
       '/item',
       token: token,
       body: _itemBody(name, priceTTC, taxRate, categoryId),
@@ -148,6 +158,7 @@ class CatalogService {
   }) async {
     await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/item/$itemId',
       token: token,
       body: _itemBody(name, priceTTC, taxRate, categoryId),
@@ -158,6 +169,7 @@ class CatalogService {
   static Future<void> moveItem(String token, String itemId, String categoryId) async {
     await ApiClient.request(
       'PUT',
+      tokenType:  AuthTokenType.profile,
       '/item/$itemId',
       token: token,
       body: {'categorie_id': categoryId},
@@ -168,6 +180,7 @@ class CatalogService {
   static Future<void> deleteItem(String token, String itemId) async {
     await ApiClient.request(
       'DELETE',
+      tokenType:  AuthTokenType.profile,
       '/item/$itemId',
       token: token,
       errorMessage: "Impossible de supprimer l'article",

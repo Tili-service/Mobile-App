@@ -6,6 +6,7 @@ class LicenseService {
   static Future<List<dynamic>> getLicenses(String token) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.access,
       '/licences',
       token: token,
       errorMessage: 'Impossible de récupérer les licences',
@@ -16,6 +17,7 @@ class LicenseService {
   static Future<List<dynamic>> getMyStores(String token) async {
     final data = await ApiClient.request(
       'GET',
+      tokenType:  AuthTokenType.access,
       '/store/me',
       token: token,
       errorMessage: 'Impossible de récupérer les boutiques',
@@ -26,6 +28,7 @@ class LicenseService {
   static Future<void> refund(String token, String licenceId) async {
     await ApiClient.request(
       'POST',
+      tokenType:  AuthTokenType.access,
       '/licences/refund?licenceId=${Uri.encodeQueryComponent(licenceId)}',
       token: token,
       errorMessage: 'Impossible de rembourser la licence',

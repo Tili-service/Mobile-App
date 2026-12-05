@@ -17,26 +17,26 @@ void main() {
     when(() => mockStorage.write(key: any(named: 'key'), value: any(named: 'value')))
         .thenAnswer((_) async => null);
 
-    await TokenService.saveToken(TokenType.shop, 'abc');
+    await TokenService.saveToken(TokenType.accessToken, 'abc');
 
-    verify(() => mockStorage.write(key: 'shopToken', value: 'abc')).called(1);
+    verify(() => mockStorage.write(key: 'accessToken', value: 'abc')).called(1);
   });
 
   test('getToken returns saved token', () async {
-    when(() => mockStorage.read(key: 'shopToken')).thenAnswer((_) async => 'abc');
+    when(() => mockStorage.read(key: 'accessToken')).thenAnswer((_) async => 'abc');
 
-    final token = await TokenService.getToken(TokenType.shop);
+    final token = await TokenService.getToken(TokenType.accessToken);
 
     expect(token, 'abc');
-    verify(() => mockStorage.read(key: 'shopToken')).called(1);
+    verify(() => mockStorage.read(key: 'accessToken')).called(1);
   });
 
-  test('deleteToken deletes shop token', () async {
+  test('deleteToken deletes access token', () async {
     when(() => mockStorage.delete(key: any(named: 'key'))).thenAnswer((_) async => null);
 
-    await TokenService.deleteToken(TokenType.shop);
+    await TokenService.deleteToken(TokenType.accessToken);
 
-    verify(() => mockStorage.delete(key: 'shopToken')).called(1);
+    verify(() => mockStorage.delete(key: 'accessToken')).called(1);
   });
 
   test('saveToken writes user token', () async {

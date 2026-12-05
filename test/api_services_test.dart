@@ -10,11 +10,29 @@ import 'package:tili/services/catalog_service.dart';
 import 'package:tili/services/profile_service.dart';
 import 'package:tili/services/store_service.dart';
 import 'package:tili/utils/pricing.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:tili/services/token_service.dart';
+
+class MockFlutterSecureStorage extends Mock implements FlutterSecureStorage {}
+
+late MockFlutterSecureStorage mockStorage;
 
 void main() {
   late http.Request lastRequest;
 
   setUpAll(() => dotenv.testLoad(fileInput: 'BACKEND_URL=http://api.test'));
+
+  setUp(() {
+    mockStorage = MockFlutterSecureStorage();
+    TokenService.storage = mockStorage;
+    when(() => mockStorage.read(key: any(named: 'key')))
+        .thenAnswer((_) async => 'mock-token');
+    when(() => mockStorage.write(key: any(named: 'key'), value: any(named: 'value')))
+        .thenAnswer((_) async => {});
+    when(() => mockStorage.delete(key: any(named: 'key')))
+        .thenAnswer((_) async => {});
+  });
 
   void respond(int status, Object? body) {
     ApiClient.client = MockClient((request) async {
@@ -82,8 +100,10 @@ void main() {
 
   group('AccountService', () {
     test('login returns the token', () async {
-      respond(200, {'token': 'jwt'});
-      expect(await AccountService.login('a@b.c', 'pw'), 'jwt');
+      respond(200, {"accessToken": "jwt", "refreshToken": "refresh-jwt"});
+      final tokens = await AccountService.login('a@b.c', 'pw');
+      expect(tokens.accessToken, 'jwt');
+      expect(tokens.refreshToken, 'refresh-jwt');
       expect(jsonDecode(lastRequest.body), {'email': 'a@b.c', 'password': 'pw'});
     });
 
@@ -109,7 +129,7 @@ void main() {
     test('surfaces backend error message', () async {
       respond(401, {'error': 'invalid pin'});
       expect(
-        () => ProfileService.loginWithPin('s1', '000000'),
+            () => ProfileService.loginWithPin('s1', '000000'),
         throwsA(isA<ApiException>()
             .having((e) => e.message, 'message', 'invalid pin')
             .having((e) => e.statusCode, 'statusCode', 401)),
@@ -119,7 +139,7 @@ void main() {
     test('falls back to caller message when body has no error', () async {
       respond(500, null);
       expect(
-        () => CatalogService.getCatalogs('tok', 's1'),
+            () => CatalogService.getCatalogs('tok', 's1'),
         throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Impossible de récupérer les catalogues')),
       );
     });
