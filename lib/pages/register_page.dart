@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:tili/services/token_service.dart';
 import '../services/account_service.dart';
 import '../theme/theme.dart';
 import '../widgets/widgets.dart';
+import 'licenses_page.dart';
 
 /* Account creation. On success, pops back to the credentials page with the
 email so the merchant only has to type the password again. */
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({
+    super.key,
+    required this.isFullScreen,
+    required this.onToggleFullScreen,
+  });
+
+  final bool isFullScreen;
+  final VoidCallback onToggleFullScreen;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -38,15 +47,24 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     setState(() => _loading = true);
+    final TokensResponse tokens;
     try {
-      await AccountService.register(
+      tokens = await AccountService.register(
         _nameController.text.trim(),
         _emailController.text.trim(),
         _passwordController.text,
       );
       if (!mounted) return;
-      showMessage(context, 'Compte créé. Connectez-vous.');
-      Navigator.of(context).pop(_emailController.text.trim());
+      await TokenService.saveToken(TokenType.accessToken, tokens.accessToken);
+      await TokenService.saveToken(TokenType.refreshToken, tokens.refreshToken);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => LicensesPage(
+            isFullScreen: widget.isFullScreen,
+            onToggleFullScreen: widget.onToggleFullScreen,
+          ),
+        ),
+      );
     } catch (e) {
       if (mounted) showMessage(context, e.toString(), error: true);
     } finally {

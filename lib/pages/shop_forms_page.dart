@@ -43,7 +43,7 @@ class _ShopFormsPageState extends State<ShopFormsPage> {
       showMessage(context, 'Nom, SIRET et numéro de TVA sont requis', error: true);
       return;
     }
-    final token = await TokenService.getToken(TokenType.shop);
+    final token = await TokenService.getToken(TokenType.accessToken);
     if (token == null) return;
     setState(() => _loading = true);
     final Map<String, dynamic> store;
